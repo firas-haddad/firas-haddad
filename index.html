@@ -207,4 +207,6 @@ var sv="ar";try{sv=localStorage.getItem("lg")||"ar"}catch(e){}if(sv!="ar"&&!T[sv
 setLang(sv);
 Promise.all(CATS.map(scan)).then(function(){ready=true;render();var h=location.hash.slice(1),c=CATS.filter(function(x){return x.id==h})[0];if(c)openCat(c,1)});
 </script>
-</body></html>
+  <script src="cloud.js"></script>
+</body>
+</html>
