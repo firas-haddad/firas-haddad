@@ -3,6 +3,8 @@
 var CFG={apiKey:"AIzaSyDqgiKWITQ8gL-JsEtC7GvNELvXOLJKDAk",authDomain:"abu-anas-40df7.firebaseapp.com",projectId:"abu-anas-40df7",storageBucket:"abu-anas-40df7.firebasestorage.app",messagingSenderId:"616896776975",appId:"1:616896776975:web:d7ea7b76d5923898a68c7a"};
 var LIBS=["https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"];
 var fdb=null,fauth=null,admin=false,CL={},CG={};
+/* إلغاء الصور القديمة: لا يبحث الموقع عن صور داخل مجلدات img، وكل الصور تأتي من القاعدة */
+window.exists=function(){return Promise.resolve(false)};
 
 /* ---------- واجهة مساعدة ---------- */
 var css=document.createElement("style");
@@ -98,7 +100,7 @@ function admBar(c){
 /* ---------- عرض الأقسام والصور (يستبدل الدوال الأصلية) ---------- */
 window.drawGallery=function(c){
   var g=document.getElementById("og");g.innerHTML="";
-  var items=P[c.id].map(function(u){return {u:u}}).concat((CG[c.id]||[]).map(function(d){return {u:d.data,id:d.id}}));
+  var items=(CG[c.id]||[]).map(function(d){return {u:d.data,id:d.id}});
   if(!items.length)g.appendChild(el("p","",EMP[L]));
   items.forEach(function(it){
     var d=el("div"),m=el("img");m.src=it.u;m.loading="lazy";m.alt=cname(c);
@@ -120,11 +122,11 @@ window.openCat=function(c,np){
 window.render=function(){
   if(!ready)return;
   var box=document.getElementById("cats");box.innerHTML="";
-  var tot=function(c){return P[c.id].length+((CL[c.id]&&CL[c.id].n)||0)};
+  var tot=function(c){return (CL[c.id]&&CL[c.id].n)||0};
   var any=CATS.some(function(c){return tot(c)>0});
   CATS.forEach(function(c,i){
     var n=tot(c);if(any&&!n&&!admin)return;
-    var cov=P[c.id][0]||(CL[c.id]&&CL[c.id].thumb)||"";
+    var cov=(CL[c.id]&&CL[c.id].thumb)||"";
     var d=el("div","ck"),v=el("div","cv");
     if(cov){var m=el("img");m.src=cov;m.alt=cname(c);m.loading="lazy";m.decoding="async";v.appendChild(m)}else v.appendChild(el("div","p p"+(i%6+1)));
     d.appendChild(v);d.appendChild(el("b","",cname(c)));d.appendChild(el("span","cn",n?CNT[L](n):SOON[L]));
