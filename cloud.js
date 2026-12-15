@@ -97,6 +97,43 @@ function admBar(c){
   b.appendChild(inp);b.appendChild(up);b.appendChild(st);b.appendChild(lo);
 }
 
+/* ---------- إدارة الأقسام (إضافة وحذف) ---------- */
+function saveCats(){
+  return fdb.doc("meta/cats").set({list:CATS.map(function(c){return {id:c.id,ar:c.ar,en:c.en,ckb:c.ckb}})});
+}
+function addCat(){
+  var ar=document.getElementById("caA").value.trim(),en=document.getElementById("caE").value.trim(),ck=document.getElementById("caK").value.trim();
+  if(!ar){toast("اكتب اسم القسم بالعربي أولاً ✍️");return}
+  CATS.push({id:"c"+Date.now(),ar:ar,en:en||ar,ckb:ck||ar});
+  saveCats().then(function(){
+    ["caA","caE","caK"].forEach(function(i){document.getElementById(i).value=""});
+    render();toast("تمت إضافة القسم ✅");
+  }).catch(function(){CATS.pop();toast("فشل الحفظ - تأكد من الدخول والإنترنت")});
+}
+function delCat(c){
+  if(!confirm("حذف قسم «"+cname(c)+"» مع كل صوره؟ لا يمكن التراجع."))return;
+  fdb.collection("gallery").where("cat","==",c.id).get().then(function(s){
+    var refs=[];s.forEach(function(d){refs.push(d.ref)});
+    var chunks=[];for(var i=0;i<refs.length;i+=400)chunks.push(refs.slice(i,i+400));
+    return chunks.reduce(function(p,ch){return p.then(function(){var b=fdb.batch();ch.forEach(function(r){b.delete(r)});return b.commit()})},Promise.resolve());
+  }).then(function(){
+    var i=CATS.indexOf(c);if(i>-1)CATS.splice(i,1);
+    delete CG[c.id];
+    var o={};o[c.id]=firebase.firestore.FieldValue.delete();
+    return Promise.all([saveCats(),fdb.doc("meta/covers").set({cats:o},{merge:true})]);
+  }).then(function(){render();toast("تم حذف القسم 🗑️")}).catch(function(){toast("فشل الحذف - تأكد من الدخول والإنترنت")});
+}
+function catBar(){
+  var b=document.getElementById("cadm");
+  if(!b){
+    b=el("div","adm");b.id="cadm";
+    b.innerHTML='<b>إدارة الأقسام</b><div class="ar" style="flex-wrap:wrap"><input type="text" id="caA" placeholder="اسم القسم بالعربي (مطلوب)" style="min-width:140px"><input type="text" id="caE" placeholder="English (اختياري)" style="min-width:140px"><input type="text" id="caK" placeholder="کوردی (اختياري)" style="min-width:140px"></div><button type="button" class="b" id="caGo" style="margin-top:10px">＋ إضافة قسم</button>';
+    var cats=document.getElementById("cats");cats.parentNode.insertBefore(b,cats);
+    document.getElementById("caGo").onclick=addCat;
+  }
+  b.hidden=!admin;
+}
+
 /* ---------- عرض الأقسام والصور (يستبدل الدوال الأصلية) ---------- */
 window.drawGallery=function(c){
   var g=document.getElementById("og");g.innerHTML="";
@@ -121,7 +158,7 @@ window.openCat=function(c,np){
 };
 window.render=function(){
   if(!ready)return;
-  var box=document.getElementById("cats");box.innerHTML="";
+  var box=document.getElementById("cats");box.innerHTML="";catBar();
   var tot=function(c){return (CL[c.id]&&CL[c.id].n)||0};
   var any=CATS.some(function(c){return tot(c)>0});
   CATS.forEach(function(c,i){
@@ -131,6 +168,7 @@ window.render=function(){
     if(cov){var m=el("img");m.src=cov;m.alt=cname(c);m.loading="lazy";m.decoding="async";v.appendChild(m)}else v.appendChild(el("div","p p"+(i%6+1)));
     d.appendChild(v);d.appendChild(el("b","",cname(c)));d.appendChild(el("span","cn",n?CNT[L](n):SOON[L]));
     var wb=el("a","wbtn",WAL[L]);wb.href=wl(M[L].hi);wb.target="_blank";wb.rel="noopener";wb.onclick=function(e){e.stopPropagation()};d.appendChild(wb);
+    if(admin){var dl=el("a","wbtn","حذف القسم 🗑️");dl.style.background="#c62828";dl.href="#";dl.onclick=function(e){e.preventDefault();e.stopPropagation();delCat(c)};d.appendChild(dl)}
     d.onclick=function(){openCat(c)};box.appendChild(d);
   });
 };
@@ -150,6 +188,10 @@ load(0,function(){
       Object.keys(CG).forEach(function(id){if(CG[id].length!=((CL[id]&&CL[id].n)||0))delete CG[id]});
       render();
       if(cur&&!document.getElementById("ov").hidden){if(!CG[cur.id]&&CL[cur.id]&&CL[cur.id].n)fetchCat(cur);drawGallery(cur)}
+    },function(){});
+    fdb.doc("meta/cats").onSnapshot(function(d){
+      if(d.exists&&Array.isArray(d.data().list)){var l=d.data().list;CATS.length=0;l.forEach(function(x){CATS.push(x)})}
+      render();
     },function(){});
     fauth.onAuthStateChanged(function(u){
       admin=!!u;render();
